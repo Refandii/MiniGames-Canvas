@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AoGi Quiz - Gemini Canvas Edition</title>
+  <!-- Library Tone.js untuk BGM & SFX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      /* Pastel-friendly Deep Teal */
+      --primary-light: #5eead4;
+      /* Mint Pastel */
+      --secondary: #0284c7;
+      /* Ocean Blue */
+      --secondary-light: #7dd3fc;
+      /* Sky Blue Pastel */
+      --bg-gradient: linear-gradient(135deg, #a7f3d0 0%, #bae6fd 50%, #c7d2fe 100%);
+      --glass-bg: rgba(255, 255, 255, 0.68);
+      --glass-card: rgba(255, 255, 255, 0.82);
+      --glass-border: 1px solid rgba(255, 255, 255, 0.9);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Dekorasi lingkaran pastel mengambang untuk memperkuat efek Glassmorphism */
+    body::before,
+    body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(60px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 320px;
+      height: 320px;
+      background: rgba(52, 211, 153, 0.45);
+      top: -60px;
+      left: -60px;
+    }
+
+    body::after {
+      width: 360px;
+      height: 360px;
+      background: rgba(56, 189, 248, 0.45);
+      bottom: -80px;
+      right: -60px;
+    }
+
+    .container {
+      background: var(--glass-bg);
+      width: 100%;
+      max-width: 640px;
+      border-radius: 24px;
+      border: var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+      transition: all 0.3s ease;
+    }
+
+    .screen {
+      display: none;
+      padding: 36px 28px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .badge-top {
+      display: inline-block;
+      background: linear-gradient(90deg, rgba(13, 148, 136, 0.15), rgba(2, 132, 199, 0.15));
+      color: var(--primary);
+      border: 1px solid rgba(13, 148, 136, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    h1,
+    h2 {
+      background: linear-gradient(135deg, #0f766e, #0369a1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: 28px;
+    }
+
+    h2 {
+      font-size: 24px;
+    }
+
+    p {
+      line-height: 1.6;
+      margin-bottom: 20px;
+      color: var(--text-muted);
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .rules-box {
+      background: var(--glass-card);
+      border: var(--glass-border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+    }
+
+    .rules-list {
+      text-align: left;
+      color: var(--text-main);
+      font-size: 14px;
+    }
+
+    .rules-list li {
+      margin-bottom: 10px;
+      margin-left: 18px;
+      line-height: 1.5;
+    }
+
+    .rules-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .name-input-wrapper {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .name-input-wrapper label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 15px;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-main);
+      border: 1.5px solid rgba(13, 148, 136, 0.3);
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.25s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.15);
+    }
+
+    .validation-msg {
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
+      transition: all 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.35);
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Header Info (Score, Progress & Global 5-Min Timer) */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      font-weight: 700;
+      font-size: 15px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .score-pill {
+      background: var(--glass-card);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: var(--glass-border);
+      color: var(--primary);
+    }
+
+    .streak-badge {
+      color: #d97706;
+      font-size: 13px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .progress-pill {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .timer {
+      color: #0369a1;
+      background: rgba(186, 230, 253, 0.7);
+      border: 1px solid rgba(2, 132, 199, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.3s;
+    }
+
+    .timer.warning {
+      color: #ffffff;
+      background: var(--danger);
+      border-color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* Active Buff Badges */
+    .active-buffs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .buff-badge-item {
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
+    }
+
+    .buff-badge-item.shield {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .buff-badge-item.double {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    /* Question Area */
+    .question-card {
+      background: var(--glass-card);
+      border: var(--glass-border);
+      border-radius: 18px;
+      padding: 22px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    }
+
+    .question-container {
+      font-size: 17px;
+      text-align: left;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+
+    /* Multiple Choice Options */
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      line-height: 1.4;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: var(--primary);
+      transform: translateX(4px);
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.12);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
+      color: #0f766e;
+      font-weight: 800;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: #065f46;
+      font-weight: 700;
+    }
+
+    .option-btn.correct .option-letter {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: #991b1b;
+    }
+
+    .option-btn.wrong .option-letter {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .feedback {
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 22px;
+    }
+
+    .feedback.correct {
+      color: #059669;
+    }
+
+    .feedback.wrong {
+      color: var(--danger);
+    }
+
+    /* Buff Cards */
+    .buff-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .buff-card {
+      background: var(--glass-card);
+      border: 1.5px solid rgba(13, 148, 136, 0.25);
+      padding: 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .buff-card:hover {
+      border-color: var(--secondary);
+      background: #ffffff;
+      transform: scale(1.02);
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.15);
+    }
+
+    .buff-card h3 {
+      color: var(--primary);
+      text-align: left;
+      margin-bottom: 4px;
+      font-size: 16px;
+    }
+
+    .buff-card p {
+      text-align: left;
+      margin-bottom: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* End & Locked Screen Stats */
+    .result-card {
+      background: var(--glass-card);
+      border: var(--glass-border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      margin: 18px 0;
+      text-align: center;
+    }
+
+    .participant-tag {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 6px;
+    }
+
+    .final-score {
+      font-size: 46px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 8px 0;
+    }
+
+    .stats-detail {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .locked-notice {
+      background: rgba(13, 148, 136, 0.12);
+      border: 1px dashed rgba(13, 148, 136, 0.4);
+      color: #0f766e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    /* Countdown & Loader */
+    .countdown-text {
+      font-size: 76px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+      padding: 40px 0;
+      animation: popIn 1s infinite;
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: scale(0.7);
+        opacity: 0.3;
+      }
+
+      50% {
+        transform: scale(1.15);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 0.3;
+      }
+    }
+
+    .loader {
+      border: 6px solid rgba(13, 148, 136, 0.15);
+      border-top: 6px solid var(--primary);
+      border-radius: 50%;
+      width: 56px;
+      height: 56px;
+      animation: spin 1s linear infinite;
+      margin: 24px auto;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .screen {
+        padding: 28px 18px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .question-container {
+        font-size: 15px;
+      }
+
+      .option-btn {
+        padding: 12px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen active">
+      <div style="text-align: center;">
+        <span class="badge-top">✨ AoGi • Gemini Academy 2026</span>
+      </div>
+      <h1>Gemini Canvas Quiz</h1>
+      <p>Uji pemahamanmu seputar ekosistem <b>Gemini 4</b> dan <b>Gemini Canvas</b> dari sesi materi hari ini!</p>
+
+      <div class="rules-box">
+        <ul class="rules-list">
+          <li>Terdapat <b>20 soal pilihan ganda</b> (4 opsi jawaban).</li>
+          <li>⏱️ Total waktu pengerjaan keseluruhan adalah <b>5 menit</b>. Jika waktu habis, sesi otomatis berakhir &
+            nilai diakumulasikan.</li>
+          <li>🔥 <b>Sistem Streak:</b> Jawaban benar berturut-turut memberikan tambahan bonus poin!</li>
+          <li>🔒 Setiap peserta hanya dapat mengerjakan kuis ini <b>1 kali saja</b>.</li>
+        </ul>
+      </div>
+
+      <div class="name-input-wrapper">
+        <label for="player-name">Nama Lengkap / NIM Peserta:</label>
+        <input type="text" id="player-name" placeholder="Masukkan nama lengkapmu..." autocomplete="off">
+        <div id="name-error" class="validation-msg"></div>
+      </div>
+
+      <button class="btn" onclick="startGame()">Mulai Kuis Sekarang 🚀</button>
+    </div>
+
+    <!-- ALREADY PLAYED / LOCKED SCREEN -->
+    <div id="locked-screen" class="screen">
+      <div style="text-align: center;">
+        <span class="badge-top">🔒 Sesi Selesai</span>
+      </div>
+      <h2>Kamu Sudah Mengerjakan!</h2>
+      <p>Terima kasih telah berpartisipasi dalam kuis sesi <b>Gemini Canvas</b>.</p>
+
+      <div class="result-card">
+        <div class="participant-tag" id="locked-name">Peserta</div>
+        <div class="final-score" id="locked-score">0 Poin</div>
+        <div class="stats-detail" id="locked-stats">Benar: 0 / 20 Soal</div>
+      </div>
+
+      <div class="locked-notice">
+        Sesuai aturan workshop, setiap peserta hanya memiliki 1 kali kesempatan pengerjaan pada perangkat ini. Silakan
+        tunjukkan layar ini kepada panitia/GSA jika diperlukan!
+      </div>
+    </div>
+
+    <!-- COUNTDOWN SCREEN -->
+    <div id="countdown-screen" class="screen">
+      <div id="countdown-number" class="countdown-text">3</div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="screen">
+      <div class="game-header">
+        <div class="score-pill">Skor: <span id="score-display">0</span><span id="streak-display"
+            class="streak-badge"></span></div>
+        <div class="progress-pill">Soal <span id="question-number">1</span> / <span id="total-questions">20</span></div>
+        <div id="timer-display" class="timer">05:00</div>
+      </div>
+
+      <div class="active-buffs" id="active-buffs-container">
+        <!-- Buff badges muncul di sini -->
+      </div>
+
+      <div class="question-card">
+        <div class="question-container" id="question-text">
+          <!-- Teks pertanyaan muncul di sini -->
+        </div>
+      </div>
+
+      <div class="options-grid" id="options-container">
+        <!-- 4 Tombol Pilihan Ganda muncul di sini -->
+      </div>
+
+      <div id="feedback-msg" class="feedback"></div>
+    </div>
+
+    <!-- BUFF SCREEN -->
+    <div id="buff-screen" class="screen">
+      <div style="text-align: center;">
+        <span class="badge-top">🎁 Bonus Checkpoint</span>
+      </div>
+      <h2>Pilih Kemampuan (Buff)</h2>
+      <p>Pilih satu bantuan spesial untuk memaksimalkan skormu di soal-soal berikutnya!</p>
+      <div class="buff-options">
+        <div class="buff-card" onclick="selectBuff('eliminate')">
+          <h3>✂️ Eliminasi 1 Jawaban Salah</h3>
+          <p>Menghapus 1 opsi jawaban yang salah secara otomatis pada soal berikutnya.</p>
+        </div>
+        <div class="buff-card" onclick="selectBuff('double')">
+          <h3>⭐ Skor Ganda (2x Poin)</h3>
+          <p>Mendapatkan poin 2x lipat jika menjawab benar untuk 3 soal ke depan.</p>
+        </div>
+        <div class="buff-card" onclick="selectBuff('shield')">
+          <h3>🛡️ Perisai Kesalahan (1x)</h3>
+          <p>Melindungi jawabanmu jika salah memilih opsi pertama kali (kesempatan pilih ulang).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALCULATING SCREEN -->
+    <div id="calculating-screen" class="screen">
+      <h2>Mengakumulasi Nilai...</h2>
+      <div class="loader"></div>
+      <p>Menghitung total poin dan statistik jawabanmu...</p>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="screen">
+      <div style="text-align: center;">
+        <span class="badge-top">🎉 Kuis Selesai</span>
+      </div>
+      <h2 id="end-title">Hasil Akhir Kuis</h2>
+      <p id="end-subtitle">Terima kasih telah menyimak materi AoGi: Gemini Canvas hari ini!</p>
+
+      <div class="result-card">
+        <div class="participant-tag" id="final-name-display">Peserta</div>
+        <div class="final-score" id="final-score-display">0 Poin</div>
+        <div class="stats-detail" id="final-stats-display">Jawaban Benar: 0 dari 20 Soal</div>
+      </div>
+
+      <p id="evaluation-msg" style="font-weight: 600; color: var(--primary);"></p>
+
+      <div class="locked-notice">
+        🔒 Hasil kamu telah dikunci secara otomatis (1x pengerjaan per peserta).
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Kunci penyimpanan lokal agar 1 orang/perangkat hanya bisa mengerjakan 1 kali
+    const STORAGE_KEY = 'aogi_gemini_canvas_quiz_v1';
+
+    // 20 Soal Pilihan Ganda (4 Opsi) dengan pengecoh yang lebih menantang & kontekstual sesuai materi
+    const questions = [
+      {
+        text: "Apa kepanjangan resmi dari kegiatan AoGi yang diselenggarakan bersama Google Student Ambassador?",
+        options: [
+          "Acceleration of Google Intelligence",
+          "Another of Google's Innovation",
+          "Advancement of Google Integration",
+          "Academy of Generative Innovation"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Manakah pernyataan yang paling tepat menggambarkan peran utama seorang Google Student Ambassador (GSA) di kampus?",
+        options: [
+          "Mengelola lisensi administratif Google Workspace dan server jaringan kampus",
+          "Menggantikan dosen dalam memberikan penilaian proyek berbasis teknologi AI",
+          "Menjadi duta teknologi dan jembatan literasi AI antara kampus dengan Google",
+          "Mengembangkan aplikasi sistem informasi akademik resmi milik universitas"
+        ],
+        correctIndex: 2
+      },
+      {
+        text: "Sebelum memperkenalkan ekosistem Google Gemini, apa nama layanan chatbot AI percakapan yang dirilis Google sebelumnya?",
+        options: [
+          "Google PaLM Chat",
+          "Google LaMDA Live",
+          "Google Bard",
+          "Google DeepChat"
+        ],
+        correctIndex: 2
+      },
+      {
+        text: "Dalam keluarga model Gemini 4 yang diluncurkan November 2026, model AI reasoning kelas atas yang dirancang untuk penalaran mendalam dan agen otonom jangka panjang adalah...",
+        options: [
+          "Gemini 4 Carbon",
+          "Gemini 4 Hydrogen",
+          "Gemini 4 Neon",
+          "Gemini 4 Argon"
+        ],
+        correctIndex: 0
+      },
+      {
+        text: "Model keluarga Gemini 4 yang diadaptasi dari Carbon untuk eksekusi cepat, efisien, dan hemat biaya pada coding sehari-hari adalah...",
+        options: [
+          "Gemini 4 Argon",
+          "Gemini 4 Hydrogen",
+          "Gemini 4 Neon",
+          "Gemini 4 Carbon"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Mesin komputasi paralel khusus pada Gemini dengan tingkatan Standard, Extended, dan Deep Think untuk memecahkan masalah sains serta logika formal disebut...",
+        options: [
+          "Deep Research Engine",
+          "Deep Think Engine",
+          "Gemini Reasoning Core",
+          "Guided Logic Engine"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Model generasi dan pengeditan gambar terbaru dari Google DeepMind yang mampu memecah gambar menjadi beberapa layer serta menjaga konsistensi karakter adalah...",
+        options: [
+          "Imagen 4",
+          "Nano Banana 3",
+          "Gemini Omni",
+          "Project Genie 3"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Model generator video high-definition dari Google yang mampu memproduksi cuplikan hingga resolusi 4K lengkap dengan sinkronisasi audio asli dan lip-sync adalah...",
+        options: [
+          "Veo Series",
+          "Lyria 3 Pro",
+          "Project Genie",
+          "Gemini Omni"
+        ],
+        correctIndex: 0
+      },
+      {
+        text: "Eksperimen simulator lingkungan spasial di Google Labs yang mampu membangun dunia 3D interaktif secara real-time hanya dari perintah teks atau gambar adalah...",
+        options: [
+          "Gemini Canvas 3D",
+          "Project Genie (Genie 3)",
+          "Imagen 4 Spatial",
+          "Veo World Studio"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Mesin komposer musik high-fidelity dari Google yang dapat memproduksi aransemen lagu utuh beserta lirik hingga durasi 3 menit adalah...",
+        options: [
+          "Audio Overview Studio",
+          "Gemini Live Audio",
+          "Lyria 3 & 3 Pro",
+          "Veo Sound Engine"
+        ],
+        correctIndex: 2
+      },
+      {
+        text: "Apa fungsi utama dari fitur Gemini Canvas dibandingkan fitur riset lainnya di ekosistem Gemini?",
+        options: [
+          "Mengumpulkan puluhan jurnal PDF dan membuat ringkasan audio bergaya podcast otomatis",
+          "Platform ruang kerja terpadu satu layar untuk menulis, coding, dan membuat visual/simulasi interaktif",
+          "Menyimpan instruksi persona kustom agar AI selalu menjawab dengan gaya bahasa tertentu",
+          "Melakukan pencarian web mendalam secara otomatis dan menyusun laporan referensi terstruktur"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Bagaimana pembagian tata letak antarmuka (workspace) satu layar saat bekerja menggunakan Gemini Canvas?",
+        options: [
+          "Panel atas untuk mengunggah sumber PDF, panel bawah untuk melihat pratinjau kode",
+          "Sisi kiri untuk diskusi/chat AI, sisi kanan untuk kanvas dokumen atau visual interaktif",
+          "Sisi kiri untuk daftar riwayat proyek, sisi kanan untuk pengaturan model Gemini",
+          "Tampilan layar penuh tunggal yang berganti-ganti antara mode teks dan mode pratinjau"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Bagaimana cara paling efektif untuk meringkas, mengubah gaya bahasa, atau memperjelas bagian tertentu saja pada hasil yang sudah tampil di Gemini Canvas?",
+        options: [
+          "Menyalin seluruh hasil ke Google Docs lalu mengunggahnya kembali sebagai file baru",
+          "Menyorot (highlight) paragraf atau bagian tertentu langsung di sisi kanvas untuk diedit",
+          "Mengaktifkan mode Deep Think agar AI menulis ulang keseluruhan kanvas dari awal",
+          "Membuat Gem baru dengan instruksi perbaikan lalu menempelkan kode kanvas ke dalamnya"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Apa langkah persiapan awal yang tepat pada kolom prompt Gemini sebelum menjalankan proyek visualisasi materi?",
+        options: [
+          "Memilih opsi Deep Research terlebih dahulu lalu menempelkan tautan Google Drive",
+          "Mengaktifkan tombol Canvas di kolom prompt lalu mengunggah file materi melalui ikon (+)",
+          "Membuka panel Studio di sebelah kanan lalu memilih format Interactive Study Hub",
+          "Mengubah pengaturan model ke Lyria 3 agar kanvas mendukung elemen interaktif"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Dalam panduan praktik Gemini Canvas, template prompt yang dirancang khusus untuk hafalan kartu, flashcard yang bisa dibalik, serta kuis latihan ujian adalah...",
+        options: [
+          "Interactive Study Hub",
+          "Peta Konsep & Infografis Interaktif",
+          "Guided Learning Roadmap",
+          "Visual Timeline Generator"
+        ],
+        correctIndex: 0
+      },
+      {
+        text: "Berdasarkan tips penggunaan Gemini Canvas agar hasilnya maksimal, hal penting apa yang sebaiknya dilakukan sejak prompt pertama?",
+        options: [
+          "Mengunggah minimal lima dokumen referensi sekaligus agar konteks visual lebih luas",
+          "Menyebutkan bentuk visual yang diinginkan secara spesifik (misal: peta konsep atau infografis)",
+          "Menggunakan istilah teknis pemrograman web seperti HTML dan CSS di dalam instruksi",
+          "Membatasi panjang instruksi maksimal dua kalimat agar kanvas cepat dirender"
+        ],
+        correctIndex: 1
+      },
+      {
+        text: "Fitur percakapan suara dua arah secara real-time di perangkat seluler Gemini yang memungkinkan pengguna beralih lancar antara berbicara dan mengetik adalah...",
+        options: [
+          "Gemini Live",
+          "Audio Overview",
+          "Guided Learning",
+          "Gemini Notebook"
+        ],
+        correctIndex: 0
+      },
+      {
+        text: "Fitur kustomisasi pada Gemini yang memungkinkan pengguna membuat pintasan versi khusus dengan instruksi spesifik (seperti tutor privat) disebut...",
+        options: [
+          "Gems",
+          "Canvas",
+          "Deep Research",
+          "Notebook"
+        ],
+        correctIndex: 0
+      },
+      {
+        text: "Berapa total kapasitas penyimpanan Google One (Drive, Foto, Gmail) yang didapatkan mahasiswa aktif pada paket gratis Google AI Plus selama 12 bulan?",
+        options: [
+          "15 GB",
+          "200 GB",
+          "400 GB",
+          "5 TB"
+        ],
+        correctIndex: 2
+      },
+      {
+        text: "Platform edukasi teknologi di Indonesia yang bekerja sama memberikan akses kelas IT dan E-Certificate gratis sebagai benefit acara AoGi ini adalah...",
+        options: [
+          "Bangkit Academy",
+          "Dicoding",
+          "Google Cloud Skills Boost",
+          "Google Developer Groups"
+        ],
+        correctIndex: 1
+      }
+    ];
+
+    // Game State Variables
+    let playerName = "";
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let streak = 0;
+    let totalTimeLeft = 300; // 5 menit = 300 detik
+    let globalTimerInterval = null;
+    let isProcessing = false;
+
+    // Audio Variables
+    let bgmSynth = null;
+    let bgmLoop = null;
+    let sfxSynth = null;
+    let isAudioInit = false;
+
+    // Buff States
+    let buffs = {
+      eliminate: 0,
+      double: 0,
+      shield: 0
+    };
+
+    // DOM Elements
+    const screens = {
+      start: document.getElementById('start-screen'),
+      locked: document.getElementById('locked-screen'),
+      countdown: document.getElementById('countdown-screen'),
+      game: document.getElementById('game-screen'),
+      buff: document.getElementById('buff-screen'),
+      calculating: document.getElementById('calculating-screen'),
+      end: document.getElementById('end-screen')
+    };
+
+    const elements = {
+      playerNameInput: document.getElementById('player-name'),
+      nameError: document.getElementById('name-error'),
+      countdownNumber: document.getElementById('countdown-number'),
+      score: document.getElementById('score-display'),
+      streak: document.getElementById('streak-display'),
+      qNumber: document.getElementById('question-number'),
+      totalQ: document.getElementById('total-questions'),
+      timer: document.getElementById('timer-display'),
+      activeBuffs: document.getElementById('active-buffs-container'),
+      question: document.getElementById('question-text'),
+      optionsContainer: document.getElementById('options-container'),
+      feedback: document.getElementById('feedback-msg'),
+      finalName: document.getElementById('final-name-display'),
+      finalScore: document.getElementById('final-score-display'),
+      finalStats: document.getElementById('final-stats-display'),
+      evaluationMsg: document.getElementById('evaluation-msg'),
+      endTitle: document.getElementById('end-title'),
+      endSubtitle: document.getElementById('end-subtitle'),
+      lockedName: document.getElementById('locked-name'),
+      lockedScore: document.getElementById('locked-score'),
+      lockedStats: document.getElementById('locked-stats')
+    };
+
+    // Cek apakah peserta sudah pernah mengerjakan saat halaman dimuat
+    window.onload = function () {
+      elements.totalQ.innerText = questions.length;
+      try {
+        const savedRecord = localStorage.getItem(STORAGE_KEY);
+        if (savedRecord) {
+          const data = JSON.parse(savedRecord);
+          showLockedScreen(data);
+        }
+      } catch (e) {
+        console.warn("Penyimpanan lokal tidak tersedia:", e);
+      }
+    };
+
+    function switchScreen(screenName) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      if (screens[screenName]) {
+        screens[screenName].classList.add('active');
+      }
+    }
+
+    function showLockedScreen(data) {
+      elements.lockedName.innerText = `Peserta: ${data.name || 'Peserta Workshop'}`;
+      elements.lockedScore.innerText = `${data.score || 0} Poin`;
+      elements.lockedStats.innerText = `Jawaban Benar: ${data.correctCount || 0} / ${questions.length} Soal`;
+      switchScreen('locked');
+    }
+
+    // Inisialisasi Audio (Tone.js)
+    async function initAudio() {
+      if (isAudioInit || typeof Tone === 'undefined') return;
+      try {
+        await Tone.start();
+        sfxSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+        sfxSynth.volume.value = -8;
+
+        bgmSynth = new Tone.Synth({
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.1, decay: 0.3, sustain: 0.2, release: 0.8 }
+        }).toDestination();
+        bgmSynth.volume.value = -20;
+
+        const notes = ['C4', 'E4', 'G4', 'B4', 'A4', 'G4', 'E4', 'D4'];
+        let noteIdx = 0;
+        bgmLoop = new Tone.Loop((time) => {
+          bgmSynth.triggerAttackRelease(notes[noteIdx % notes.length], '8n', time);
+          noteIdx++;
+        }, '4n');
+
+        Tone.Transport.bpm.value = 95;
+        bgmLoop.start(0);
+        Tone.Transport.start();
+        isAudioInit = true;
+      } catch (err) {
+        console.warn("Audio dilewati:", err);
+      }
+    }
+
+    function playSfx(type) {
+      if (!isAudioInit || !sfxSynth) return;
+      try {
+        const now = Tone.now();
+        if (type === 'correct') {
+          sfxSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n', now);
+        } else if (type === 'wrong') {
+          sfxSynth.triggerAttackRelease(['Eb3', 'D3'], '8n', now);
+        } else if (type === 'buff') {
+          sfxSynth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '16n', now);
+        } else if (type === 'shield') {
+          sfxSynth.triggerAttackRelease(['E4', 'G4', 'C5'], '16n', now);
+        } else if (type === 'tick') {
+          sfxSynth.triggerAttackRelease('C6', '32n', now);
+        } else if (type === 'finish') {
+          sfxSynth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '4n', now);
+        }
+      } catch (e) {
+        // Abaikan error audio agar game tetap lancar
+      }
+    }
+
+    function stopBgm() {
+      try {
+        if (bgmLoop) bgmLoop.stop();
+        if (typeof Tone !== 'undefined') Tone.Transport.stop();
+      } catch (e) { }
+    }
+
+    function startGame() {
+      // Cek ulang apakah sudah terkunci
+      try {
+        const savedRecord = localStorage.getItem(STORAGE_KEY);
+        if (savedRecord) {
+          showLockedScreen(JSON.parse(savedRecord));
+          return;
+        }
+      } catch (e) { }
+
+      const inputName = elements.playerNameInput.value.trim();
+      if (!inputName) {
+        elements.nameError.innerText = "⚠️ Harap masukkan nama lengkapmu terlebih dahulu!";
+        elements.playerNameInput.focus();
+        return;
+      }
+
+      elements.nameError.innerText = "";
+      playerName = inputName;
+      initAudio();
+
+      // Reset state
+      currentQuestionIndex = 0;
+      score = 0;
+      correctCount = 0;
+      streak = 0;
+      totalTimeLeft = 300; // 5 menit
+      buffs = { eliminate: 0, double: 0, shield: 0 };
+
+      elements.score.innerText = score;
+      updateStreakDisplay();
+      updateTimerDisplay();
+
+      // Tandai sedang mengerjakan di localStorage
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          name: playerName,
+          score: 0,
+          correctCount: 0,
+          completed: false
+        }));
+      } catch (e) { }
+
+      startCountdown();
+    }
+
+    function startCountdown() {
+      switchScreen('countdown');
+      let count = 3;
+      elements.countdownNumber.innerText = count;
+      playSfx('tick');
+
+      const cdInterval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          elements.countdownNumber.innerText = count;
+          playSfx('tick');
+        } else if (count === 0) {
+          elements.countdownNumber.innerText = "Mulai!";
+          playSfx('buff');
+        } else {
+          clearInterval(cdInterval);
+          switchScreen('game');
+          startGlobalTimer();
+          loadQuestion();
+        }
+      }, 850);
+    }
+
+    function startGlobalTimer() {
+      clearInterval(globalTimerInterval);
+      globalTimerInterval = setInterval(() => {
+        totalTimeLeft--;
+        updateTimerDisplay();
+
+        if (totalTimeLeft <= 30 && totalTimeLeft > 0) {
+          elements.timer.classList.add('warning');
+          if (totalTimeLeft <= 10) playSfx('tick');
+        }
+
+        if (totalTimeLeft <= 0) {
+          clearInterval(globalTimerInterval);
+          handleGlobalTimeOut();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const safeTime = Math.max(0, totalTimeLeft);
+      const mins = Math.floor(safeTime / 60);
+      const secs = safeTime % 60;
+      elements.timer.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateBuffDisplay(eliminateActive = false) {
+      elements.activeBuffs.innerHTML = '';
+      if (eliminateActive || buffs.eliminate > 0) {
+        elements.activeBuffs.innerHTML += `<div class="buff-badge-item">✂️ 1 Opsi Salah Dieliminasi</div>`;
+      }
+      if (buffs.double > 0) {
+        elements.activeBuffs.innerHTML += `<div class="buff-badge-item double">⭐ Skor 2x (${buffs.double} soal)</div>`;
+      }
+      if (buffs.shield > 0) {
+        elements.activeBuffs.innerHTML += `<div class="buff-badge-item shield">🛡️ Perisai Salah (${buffs.shield}x)</div>`;
+      }
+    }
+
+    function updateStreakDisplay() {
+      if (streak >= 2) {
+        elements.streak.innerText = `🔥 ${streak}x`;
+      } else {
+        elements.streak.innerText = '';
+      }
+    }
+
+    function loadQuestion() {
+      isProcessing = false;
+      const eliminateActive = buffs.eliminate > 0;
+      if (eliminateActive) {
+        buffs.eliminate--;
+      }
+      updateBuffDisplay(eliminateActive);
+
+      const qData = questions[currentQuestionIndex];
+      elements.qNumber.innerText = currentQuestionIndex + 1;
+      elements.question.innerText = qData.text;
+      elements.feedback.innerText = "";
+      elements.feedback.className = "feedback";
+
+      // Render 4 opsi pilihan ganda
+      elements.optionsContainer.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+
+      qData.options.forEach((optionText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `
+                    <span class="option-letter">${letters[idx]}</span>
+                    <span>${optionText}</span>
+                `;
+        btn.onclick = () => selectOption(idx, btn);
+        elements.optionsContainer.appendChild(btn);
+      });
+
+      // Jika buff eliminasi aktif, nonaktifkan 1 opsi salah secara acak
+      if (eliminateActive) {
+        const wrongIndices = [0, 1, 2, 3].filter(i => i !== qData.correctIndex);
+        const randomWrongIdx = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+        const allBtns = elements.optionsContainer.querySelectorAll('.option-btn');
+        const eliminatedBtn = allBtns[randomWrongIdx];
+        eliminatedBtn.classList.add('wrong');
+        eliminatedBtn.disabled = true;
+        eliminatedBtn.style.opacity = '0.55';
+        elements.feedback.innerText = "✂️ Buff Eliminasi aktif! 1 opsi salah telah disingkirkan.";
+        elements.feedback.className = "feedback correct";
+      }
+    }
+
+    function selectOption(selectedIndex, clickedBtn) {
+      if (isProcessing) return;
+
+      const qData = questions[currentQuestionIndex];
+      const isCorrect = selectedIndex === qData.correctIndex;
+      const allBtns = elements.optionsContainer.querySelectorAll('.option-btn');
+
+      if (isCorrect) {
+        isProcessing = true;
+        playSfx('correct');
+        clickedBtn.classList.add('correct');
+        allBtns.forEach(b => b.disabled = true);
+
+        correctCount++;
+        streak++;
+        updateStreakDisplay();
+
+        // Hitung poin dasar + bonus streak + buff 2x
+        let basePoints = 50 + (streak > 1 ? (streak - 1) * 10 : 0);
+        let bonusNote = streak > 1 ? ` (Bonus Streak +${(streak - 1) * 10})` : '';
+
+        if (buffs.double > 0) {
+          basePoints *= 2;
+          buffs.double--;
+          bonusNote += " [2x Poin!]";
+        }
+
+        score += basePoints;
+        elements.score.innerText = score;
+        elements.feedback.innerText = `✅ Tepat Sekali! +${basePoints} Poin${bonusNote}`;
+        elements.feedback.className = "feedback correct";
+
+        updateBuffDisplay(false);
+        setTimeout(() => nextStep(), 1100);
+      } else {
+        // Cek apakah punya Perisai Kesalahan (Shield)
+        if (buffs.shield > 0) {
+          buffs.shield--;
+          playSfx('shield');
+          clickedBtn.classList.add('wrong');
+          clickedBtn.disabled = true;
+          clickedBtn.style.opacity = '0.6';
+          updateBuffDisplay(false);
+
+          elements.feedback.innerText = "🛡️ Perisai aktif! Opsi salah ditahan, silakan pilih jawaban lain!";
+          elements.feedback.className = "feedback correct";
+          return; // Beri kesempatan pilih ulang tanpa mengunci seluruh tombol
+        }
+
+        // Jawaban salah tanpa perisai
+        isProcessing = true;
+        playSfx('wrong');
+        clickedBtn.classList.add('wrong');
+        allBtns[qData.correctIndex].classList.add('correct');
+        allBtns.forEach(b => b.disabled = true);
+
+        streak = 0;
+        updateStreakDisplay();
+        if (buffs.double > 0) buffs.double--;
+        updateBuffDisplay(false);
+
+        const correctLetter = ['A', 'B', 'C', 'D'][qData.correctIndex];
+        elements.feedback.innerText = `❌ Kurang tepat! Jawaban benar adalah ${correctLetter}.`;
+        elements.feedback.className = "feedback wrong";
+
+        setTimeout(() => nextStep(), 1350);
+      }
+    }
+
+    function nextStep() {
+      currentQuestionIndex++;
+
+      // Jika seluruh 20 soal selesai
+      if (currentQuestionIndex >= questions.length) {
+        clearInterval(globalTimerInterval);
+        finishQuiz(false);
+        return;
+      }
+
+      // Setiap kelipatan 5 soal (setelah soal 5, 10, 15), tawarkan Buff Checkpoint
+      if (currentQuestionIndex % 5 === 0) {
+        switchScreen('buff');
+        return;
+      }
+
+      loadQuestion();
+    }
+
+    function selectBuff(type) {
+      playSfx('buff');
+      if (type === 'eliminate') {
+        buffs.eliminate += 1;
+      } else if (type === 'double') {
+        buffs.double += 3;
+      } else if (type === 'shield') {
+        buffs.shield += 1;
+      }
+      switchScreen('game');
+      loadQuestion();
+    }
+
+    function handleGlobalTimeOut() {
+      isProcessing = true;
+      finishQuiz(true);
+    }
+
+    function finishQuiz(isTimeOut) {
+      stopBgm();
+      switchScreen('calculating');
+
+      // Simpan hasil final ke localStorage agar terkunci 1x pengerjaan
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          name: playerName,
+          score: score,
+          correctCount: correctCount,
+          completed: true
+        }));
+      } catch (e) { }
+
+      setTimeout(() => {
+        playSfx('finish');
+        if (isTimeOut) {
+          elements.endTitle.innerText = "⏰ Waktu 5 Menit Habis!";
+          elements.endSubtitle.innerText = "Sesi otomatis dihentikan dan seluruh nilai yang terkumpul telah diakumulasikan.";
+        } else {
+          elements.endTitle.innerText = "🎉 Hasil Akhir Kuis";
+          elements.endSubtitle.innerText = "Terima kasih telah menyimak materi AoGi: Gemini Canvas hari ini!";
+        }
+
+        elements.finalName.innerText = `Peserta: ${playerName}`;
+        elements.finalScore.innerText = `${score} Poin`;
+        elements.finalStats.innerText = `Jawaban Benar: ${correctCount} dari ${questions.length} Soal`;
+
+        if (correctCount >= 17) {
+          elements.evaluationMsg.innerText = "🌟 Luar biasa! Kamu sangat menguasai materi Gemini 4 & Gemini Canvas!";
+        } else if (correctCount >= 12) {
+          elements.evaluationMsg.innerText = "👏 Hebat! Pemahamanmu tentang fitur visual AI sudah sangat baik.";
+        } else {
+          elements.evaluationMsg.innerText = "💡 Bagus! Terus eksplorasi fitur Gemini Canvas untuk mempermudah belajarmu.";
+        }
+
+        switchScreen('end');
+      }, 1400);
+    }
+  </script>
+</body>
+
+</html>
